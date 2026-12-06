@@ -1,56 +1,187 @@
-# Bộ công cụ Windows (PowerShell) — bản đã rà soát & sửa lỗi
+1. Chuẩn bị trước khi cài đặt
+Yêu cầu hệ thống
 
-Gồm 1 công cụ mới và 5 script đã được sửa từ repo `anhduytan2000-netizen`.
-Tất cả đều không chứa mã độc: không gọi mạng lạ, không tải file ẩn, không cài chạy ngầm, không gửi dữ liệu đi đâu. Phân biệt rõ **an toàn (không độc hại)** và **thao tác xóa/gỡ cần xác nhận**.
+Thành phần	Yêu cầu
+Hệ điều hành	Windows 10 / 11
+PowerShell	Windows PowerShell 5.1 trở lên
+Internet	Cần khi tải từ GitHub
+RAM	4 GB trở lên khuyến nghị
+Quyền Admin	Chỉ cần cho một số chức năng
+Định dạng	.ps1
 
-## Danh sách file
 
-| File | Repo gốc | Chức năng | Thay đổi chính |
-|---|---|---|---|
-| `sua-loi-windows.ps1` | **MỚI** | Menu sửa lỗi Windows: DISM/SFC, reset mạng, sửa Windows Update, sửa Store, chkdsk, kiểm tra RAM | Công cụ mới; admin check; bước nặng đều hỏi xác nhận |
-| `dowloadapp.ps1` | `tai-app-khong-co-trinh-duyet` | Menu cài app qua `winget` | Cài Winget từ release chính thức `microsoft/winget-cli`; thêm check admin; bỏ ID WhatsApp (ID Store sai nguồn); báo mã lỗi từng app |
-| `apprac.ps1` | `xo-bloatware-` | Gỡ app rác Appx | Quét trước khi gỡ; tách nhóm Microsoft / nhóm bên thứ ba; hỏi `y/N`; thu hẹp wildcard |
-| `sachse.ps1` | `donrac` | Dọn rác Windows | Không xóa sạch `C:\Windows\Logs` mà chỉ xóa log >7 ngày; cảnh báo trình duyệt đang mở; giữ xác nhận Windows.old/Recycle Bin/ResetBase |
-| `lenh.ps1` | `kiemtra.ps1` | Kiểm tra bản quyền Windows/Office | Giữ nguyên logic đọc-only; thêm header UTF-8 và bắt lỗi nhẹ |
-| `health.ps1` | `kiem-tra-suc-khoe-o-cung-va-pin` | Đọc sức khỏe pin & ổ cứng | Thêm cảnh báo quyền admin khi thiếu chỉ số; bọc `try/catch` |
+Lưu ý quan trọng:
+- Không cần cài thêm Python.
+- Không cần cài thư viện bên ngoài.
+- Không cần tắt Windows Defender.
+- Không cần tắt Windows Update.
+- Nên giữ Bitdefender hoạt động nếu bạn đang sử dụng nó.
+2. Tải WinMaster Utility
 
-## Cách chạy trên máy
 
-1. Tải toàn bộ thư mục về máy.
-2. Chuột phải Start → **Terminal (Admin)** hoặc **Windows PowerShell (Admin)**.
-3. Chạy tạm thời không cần đổi chính sách cả máy:
 
-```powershell
-Set-ExecutionPolicy Bypass -Scope Process -Force
-cd đường-dẫn-thư-mục-windows-tools
-.\sua-loi-windows.ps1
-```
 
-Chạy tương tự với `.\dowloadapp.ps1`, `.\apprac.ps1`, `.\sachse.ps1`, `.\lenh.ps1`, `.\health.ps1`.
 
-## Chạy online kiểu `irm | iex` sau khi đẩy lên GitHub
+irm "https://raw.githubusercontent.com/USERNAME/WinMaster-Utility/main/WinMaster.ps1" | iex
 
-Sau khi đưa từng file vào repo và lấy URL **raw** (không phải trang `blob`):
 
-```powershell
-irm https://raw.githubusercontent.com/anhduytan2000-netizen/<ten-repo>/main/<ten-file> | iex
-```
 
-Ví dụ (thay đúng tên repo/file sau khi push):
 
-```powershell
-irm https://raw.githubusercontent.com/anhduytan2000-netizen/tai-app-khong-co-trinh-duyet/main/dowloadapp.ps1 | iex
-```
+GitHub
 
-Lưu ý: chạy `irm | iex` là thực thi mã ngay tại thời điểm tải; khi chia sẻ công khai nên ghim theo commit SHA thay vì `main` để tránh nhận bản sửa nhầm:
+Nơi lưu trữ mã nguồn để sử dụng IRM | IEX
+Mở GitHub
 
-```powershell
-irm https://raw.githubusercontent.com/anhduytan2000-netizen/<ten-repo>/<commit-sha>/<ten-file> | iex
-```
+Bước 1: Tải file WinMaster:
 
-## Lưu ý an toàn khi dùng
+ WinMaster.ps1⁠
 
-- `apprac.ps1` và `sachse.ps1` là nhóm **thao tác xóa/gỡ**: đọc danh sách trước khi chọn `y`; nên tạo điểm khôi phục hệ thống trước lần chạy đầu.
-- `sachse.ps1`: `DISM /ResetBase` sẽ không gỡ được bản cập nhật đã cài; `chkdsk /f` và RAM test cần khởi động lại.
-- `lenh.ps1` và `health.ps1` chỉ đọc thông tin, an toàn chạy bất cứ lúc nào.
-- File lưu ở định dạng **UTF-8 BOM** để PowerShell 5.1 hiển thị đúng tiếng Việt; không lưu lại bằng trình ghi đổi sang ANSI/UTF-8 không BOM.
+Bước 2: Tạo tài khoản GitHub nếu chưa có.
+
+Bước 3: Tạo repository mới, ví dụ:
+
+WinMaster-Utility
+
+Bước 4: Upload file WinMaster.ps1 vào repository.
+
+Bước 5: Mở file trên GitHub, chọn nút Raw.
+
+Bạn sẽ có đường dẫn dạng:
+https://raw.githubusercontent.com/
+USERNAME/WinMaster-Utility/main/WinMaster.ps1
+
+
+Đây là đường dẫn mẫu. Hãy thay USERNAME bằng tên tài khoản GitHub của bạn.
+3. Chạy bằng IRM | IEX
+Cách chạy trực tiếp
+Mở Windows PowerShell.
+
+Không nhất thiết phải chạy Administrator ngay từ đầu.
+
+Dán lệnh sau:
+irm "https://raw.githubusercontent.com/USERNAME/WinMaster-Utility/main/WinMaster.ps1" | iex
+
+
+Nhấn Enter.
+
+Nếu đường dẫn đúng và tải thành công, WinMaster sẽ hiện menu.
+WINMASTER UTILITY 1.0
+Windows maintenance toolkit
+
+[1] System information
+[2] Clean temporary files
+[3] Disk health and storage
+[4] Startup apps
+[5] Microsoft Defender status
+[6] Create restore point
+[7] Repair Windows files
+[8] Open Windows tools
+[0] Exit
+
+Select option:
+
+
+Giao diện dự kiến khi chạy
+
+4. Hướng dẫn từng chức năng
+Phím	Chức năng	Công dụng
+1	System Information	Xem CPU, RAM, Windows
+2	Temp Cleaner	Dọn file tạm
+3	Disk Health	Kiểm tra ổ đĩa
+4	Startup Apps	Xem ứng dụng khởi động
+5	Defender	Kiểm tra bảo vệ
+6	Restore Point	Tạo điểm khôi phục
+7	DISM + SFC	Kiểm tra, sửa file hệ thống
+8	Windows Tools	Mở công cụ Windows
+0	Exit	Thoát
+
+Chức năng 1 – System Information
+Hiển thị:
+- Tên máy tính.
+- Phiên bản Windows.
+- CPU.
+- RAM tổng.
+- RAM còn trống.
+- Dung lượng ổ đĩa.
+Chức năng 2 – Temp Cleaner
+Dọn các file trong:
+- %TEMP%
+- C:\Windows\Temp
+Lưu ý
+File đang được Windows sử dụng có thể không xóa được. Không nên tự ý xóa toàn bộ thư mục Windows hoặc Prefetch.
+Chức năng 3 – Disk Health
+Kiểm tra:
+- Tình trạng ổ đĩa.
+- Dung lượng còn trống.
+- Dung lượng tổng.
+- Loại ổ đĩa nếu Windows cung cấp thông tin.
+Chức năng 4 – Startup Apps
+Hiện tại chỉ xem danh sách ứng dụng khởi động, không tự động vô hiệu hóa chúng.
+Chức năng 5 – Defender
+Kiểm tra trạng thái Microsoft Defender.
+
+Nếu Bitdefender đang quản lý antivirus, một số thông tin Defender có thể không khả dụng. Điều này không nhất thiết có nghĩa máy tính đang không được bảo vệ.
+Chức năng 6 – Restore Point
+Tạo điểm khôi phục hệ thống.
+
+Yêu cầu:
+- Quyền Administrator.
+- System Protection đã được bật.
+- Windows cho phép tạo điểm khôi phục.
+Chức năng 7 – DISM + SFC
+Chạy hai công cụ sửa chữa Windows:
+DISM /Online /Cleanup-Image /RestoreHealth
+sfc /scannow
+
+
+Không tắt máy giữa quá trình sửa chữa.
+Chức năng 8 – Windows Tools
+Mở nhanh:
+- Task Manager.
+- Windows Update.
+- Storage Settings.
+- Installed Apps.
+- Device Manager.
+5. Những điều tuyệt đối cần lưu ý
+An toàn hệ thống
+
+1. Không chạy script tải từ GitHub lạ.
+2. Không tắt Defender để chạy công cụ.
+3. Không xóa Registry tùy tiện.
+4. Không tắt dịch vụ Windows hàng loạt.
+5. Tạo Restore Point trước khi chỉnh sửa hệ thống.
+6. Không chạy nhiều công cụ tối ưu cùng lúc.
+7. Không tin rằng mọi thao tác dọn RAM đều giúp tăng FPS.
+
+Đặc biệt, irm | iex thực thi nội dung tải về ngay lập tức. Nếu GitHub bị thay đổi mã nguồn, lệnh tiếp theo cũng sẽ chạy mã mới. Vì vậy nên kiểm tra mã nguồn và dùng bản phát hành đáng tin cậy.
+6. Kiểm tra WinMaster trước khi sử dụng
+Bạn có thể tải script về và kiểm tra trước bằng:
+$script = irm "URL_RAW_CUA_BAN"
+$script | Set-Content "$env:TEMP\WinMaster.ps1"
+notepad "$env:TEMP\WinMaster.ps1"
+
+
+Sau khi xem xét nội dung, chạy bằng:
+& "$env:TEMP\WinMaster.ps1"
+
+
+Cách này an toàn và dễ kiểm tra hơn chạy IEX trực tiếp.
+
+7. Lộ trình WinMaster 2.0
+WinMaster Roadmap
+Đề xuất
+
+1. WinMaster 1.0
+   Đã có mã nguồn
+   217 dòng PowerShell, menu và công cụ bảo trì cơ bản.
+2. WinMaster 2.0
+   Dự kiến
+   GUI, quản lý ứng dụng, quản lý dịch vụ có xác nhận.
+3. WinMaster 3.0
+   Ý tưởng
+   Dashboard, backup, restore, cập nhật phiên bản.
+
+Một điều mình muốn nhấn mạnh
+WinMaster 1.0 hiện là công cụ bảo trì cơ bản, chưa có giao diện đồ họa và chưa có chức năng tối ưu RAM chuyên sâu. Không nên quảng cáo nó tăng FPS hay tăng tốc Windows khi chưa đo kiểm thực tế.
+
+Bạn nên bắt đầu bằng cách tải file .ps1, kiểm tra mã nguồn và chạy thử ở chế độ người dùng thường trước.
