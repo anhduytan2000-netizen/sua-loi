@@ -22,7 +22,10 @@ Lưu ý quan trọng:
 
 
 
-irm "https://raw.githubusercontent.com/USERNAME/WinMaster-Utility/main/WinMaster.ps1" | iex
+```powershell
+irm "https://raw.githubusercontent.com/anhduytan2000-netizen/sua-loi/main/code" | iex
+```
+
 
 
 
