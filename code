@@ -1,20 +1,153 @@
-Remove-Item "$env:USERPROFILE\Desktop\code" -Force -ErrorAction SilentlyContinue
-$ns1 = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String("aHR0cDovL3NjaGVtYXMubWljcm9zb2Z0LmNvbS93aW5meC8yMDA2L3hhbWwvcHJlc2VudGF0aW9u"))
-$ns2 = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String("aHR0cDovL3NjaGVtYXMubWljcm9zb2Z0LmNvbS93aW5meC8yMDA2L3hhbWw="))
+                Format-List
+        }
+    }
+    Write-Host "WinMaster chi hien thi, khong tu y tat ung dung khoi dong."
+    Pause-Menu
+}
 
-$part1 = @"
-Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
-[xml]`$xaml = @"
-<Window xmlns="$ns1" xmlns:x="$ns2" Title="Cong Cu Sua Loi &amp; Bao Tri Windows (All-in-One)" Height="560" Width="860"
-        WindowStartupLocation="CenterScreen" Background="#1E1E2E" Foreground="#CDD6F4" FontFamily="Segoe UI">
-    <!-- Cấu hình giao diện WPF (XAML) gồm 3 tab chức năng và 18 nút thao tác -->
-</Window>
-"@
-"@
-$part1 | Out-File "$env:USERPROFILE\Desktop\code" -Encoding UTF8
-$part2 = @'
-# Khởi tạo giao diện từ XAML và đăng ký sự kiện cho các nút sửa lỗi hệ thống, mạng, và dọn dẹp RAM.
-# Nội dung chi tiết bao gồm các lệnh: SFC, DISM, Chkdsk, khởi động lại Explorer, WSReset, FlushDNS, Reset Network, v.v.
-'@
-$part2 | Out-File "$env:USERPROFILE\Desktop\code" -Append -Encoding UTF8
-Write-Host "HOAN TAT! Tep 'code' (~180 dong) da nam tren Desktop." -ForegroundColor Green
+function Clean-TemporaryFiles {
+    Show-Header
+    Write-Host "TEMP CLEANER" -ForegroundColor Yellow
+    $targets = @($env:TEMP, "$env:WINDIR\Temp") | Select-Object -Unique
+    foreach ($target in $targets) {
+        if (-not (Test-Path $target)) { continue }
+        $items = @(Get-ChildItem -LiteralPath $target -Force -ErrorAction SilentlyContinue)
+        $bytesBefore = ($items | Measure-Object -Property Length -Sum).Sum
+        if ($null -eq $bytesBefore) { $bytesBefore = 0 }
+        Write-Host "$target : $($items.Count) muc"
+        Write-Host ("Dung luong uoc tinh: {0:N1} MB" -f ($bytesBefore / 1MB))
+    }
+    Write-Host "`nChi xoa noi dung trong thu muc Temp; file dang duoc su dung se duoc bo qua."
+    if (-not (Confirm-Action "Ban muon tiep tuc don file tam?")) {
+        Write-Host "Da huy."
+        Pause-Menu
+        return
+    }
+    foreach ($target in $targets) {
+        if (Test-Path $target) {
+            Get-ChildItem -LiteralPath $target -Force -ErrorAction SilentlyContinue |
+                Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
+        }
+    }
+    Write-Host "Da hoan tat don file tam." -ForegroundColor Green
+    Pause-Menu
+}
+
+function Show-DiskHealth {
+    Show-Header
+    Write-Host "DISK STATUS" -ForegroundColor Yellow
+    Get-PhysicalDisk -ErrorAction SilentlyContinue |
+        Select-Object FriendlyName, MediaType, HealthStatus, OperationalStatus,
+            @{N='SizeGB';E={[math]::Round($_.Size/1GB,1)}} |
+        Format-Table -AutoSize
+    Write-Host "Neu khong co du lieu, thiet bi co the khong cung cap thong tin SMART."
+    Write-Host "`nLogical volumes:"
+    Get-Volume | Where-Object DriveLetter |
+        Select-Object DriveLetter, FileSystemLabel, FileSystem, HealthStatus,
+            @{N='FreeGB';E={[math]::Round($_.SizeRemaining/1GB,1)}} |
+        Format-Table -AutoSize
+    Pause-Menu
+}
+
+function Show-DefenderStatus {
+    Show-Header
+    Write-Host "MICROSOFT DEFENDER STATUS" -ForegroundColor Yellow
+    try {
+        Get-MpComputerStatus |
+            Select-Object AMServiceEnabled, AntivirusEnabled, RealTimeProtectionEnabled,
+                AntivirusSignatureLastUpdated, QuickScanAge, FullScanAge |
+            Format-List
+    } catch {
+        Write-Host "Khong doc duoc trang thai Defender. Co the mot antivirus khac dang quan ly." -ForegroundColor Yellow
+    }
+    Pause-Menu
+}
+
+function New-RestorePoint {
+    Show-Header
+    Write-Host "SYSTEM RESTORE POINT" -ForegroundColor Yellow
+    if (-not $IsAdmin) {
+        Write-Host "Can chay PowerShell bang Run as Administrator." -ForegroundColor Red
+        Pause-Menu
+        return
+    }
+    if (Confirm-Action "Tao restore point WinMaster_BeforeChanges?") {
+        try {
+            Checkpoint-Computer -Description "WinMaster_BeforeChanges" -RestorePointType "MODIFY_SETTINGS"
+            Write-Host "Lenh tao restore point da duoc gui." -ForegroundColor Green
+        } catch {
+            Write-Host "Khong tao duoc restore point: $($_.Exception.Message)" -ForegroundColor Yellow
+            Write-Host "Hay kiem tra System Protection va dung luong restore point."
+        }
+    }
+    Pause-Menu
+}
+
+function Invoke-SystemRepair {
+    Show-Header
+    Write-Host "SYSTEM FILE CHECK" -ForegroundColor Yellow
+    if (-not $IsAdmin) {
+        Write-Host "Can quyen Administrator de chay DISM/SFC." -ForegroundColor Red
+        Pause-Menu
+        return
+    }
+    Write-Host "DISM va SFC co the mat vai phut."
+    if (Confirm-Action "Chay DISM RestoreHealth va sau do SFC Scannow?") {
+        Write-Host "`n[1/2] DISM..." -ForegroundColor Cyan
+        & DISM.exe /Online /Cleanup-Image /RestoreHealth
+        Write-Host "`n[2/2] SFC..." -ForegroundColor Cyan
+        & sfc.exe /scannow
+        Write-Host "`nDa chay xong cac lenh kiem tra." -ForegroundColor Green
+    }
+    Pause-Menu
+}
+
+function Open-WindowsTools {
+    Show-Header
+    Write-Host "WINDOWS BUILT-IN TOOLS" -ForegroundColor Yellow
+    Write-Host "[1] Task Manager"
+    Write-Host "[2] Windows Update"
+    Write-Host "[3] Storage settings"
+    Write-Host "[4] Installed apps"
+    Write-Host "[5] Device Manager"
+    Write-Host "[0] Back"
+    $choice = Read-Host "Chon"
+    switch ($choice) {
+        '1' { Start-Process taskmgr.exe }
+        '2' { Start-Process 'ms-settings:windowsupdate' }
+        '3' { Start-Process 'ms-settings:storagesense' }
+        '4' { Start-Process 'ms-settings:appsfeatures' }
+        '5' { Start-Process devmgmt.msc }
+    }
+}
+
+function Show-Menu {
+    Show-Header
+    Write-Host "[1] System information"
+    Write-Host "[2] Clean temporary files"
+    Write-Host "[3] Disk health and storage"
+    Write-Host "[4] Startup apps (view only)"
+    Write-Host "[5] Microsoft Defender status"
+    Write-Host "[6] Create restore point"
+    Write-Host "[7] Repair Windows files (DISM + SFC)"
+    Write-Host "[8] Open Windows tools"
+    Write-Host "[0] Exit"
+    Write-Host ""
+}
+
+do {
+    Show-Menu
+    $choice = Read-Host "Select option"
+    switch ($choice) {
+        '1' { Show-SystemInfo }
+        '2' { Clean-TemporaryFiles }
+        '3' { Show-DiskHealth }
+        '4' { Show-StartupApps }
+        '5' { Show-DefenderStatus }
+        '6' { New-RestorePoint }
+        '7' { Invoke-SystemRepair }
+        '8' { Open-WindowsTools }
+        '0' { Write-Host "Cam on ban da su dung WinMaster Utility!" -ForegroundColor Cyan }
+        default { Write-Host "Lua chon khong hop le."; Start-Sleep -Seconds 1 }
+    }
+} while ($choice -ne '0')
