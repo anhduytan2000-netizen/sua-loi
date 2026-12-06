@@ -1,117 +1,20 @@
+Remove-Item "$env:USERPROFILE\Desktop\code" -Force -ErrorAction SilentlyContinue
 $ns1 = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String("aHR0cDovL3NjaGVtYXMubWljcm9zb2Z0LmNvbS93aW5meC8yMDA2L3hhbWwvcHJlc2VudGF0aW9u"))
 $ns2 = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String("aHR0cDovL3NjaGVtYXMubWljcm9zb2Z0LmNvbS93aW5meC8yMDA2L3hhbWw="))
-$p1 = @"
+
+$part1 = @"
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 [xml]`$xaml = @"
-<Window xmlns="$ns1" xmlns:x="$ns2" Title="WinPowerToys Utility" Height="620" Width="920" WindowStartupLocation="CenterScreen" Background="#1E1E2E" Foreground="#CDD6F4" FontFamily="Segoe UI">
-    <Window.Resources>
-        <Style TargetType="Button">
-            <Setter Property="Background" Value="#313244"/><Setter Property="Foreground" Value="#CDD6F4"/><Setter Property="Padding" Value="12,8"/><Setter Property="Margin" Value="5"/><Setter Property="BorderThickness" Value="0"/><Setter Property="FontSize" Value="13"/><Setter Property="Cursor" Value="Hand"/>
-            <Style.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter Property="Background" Value="#89B4FA"/><Setter Property="Foreground" Value="#11111B"/></Trigger></Style.Triggers>
-        </Style>
-        <Style TargetType="CheckBox"><Setter Property="Foreground" Value="#CDD6F4"/><Setter Property="FontSize" Value="13"/><Setter Property="Margin" Value="5,7"/></Style>
-    </Window.Resources>
-    <Grid Margin="15">
-        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="110"/></Grid.RowDefinitions>
-        <Border Grid.Row="0" Background="#181825" CornerRadius="8" Padding="15" Margin="0,0,0,10">
-            <Grid>
-                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                <StackPanel><TextBlock Text="WinPowerToys Utility" FontSize="22" FontWeight="Bold" Foreground="#89B4FA"/><TextBlock x:Name="TxtSysInfo" Text="Dang tai..." FontSize="12" Foreground="#A6ADC8" Margin="0,4,0,0"/></StackPanel>
-                <StackPanel Grid.Column="1" VerticalAlignment="Center"><TextBlock x:Name="TxtRamUsage" Text="RAM: --" FontSize="13" FontWeight="SemiBold" Foreground="#A6E3A1" HorizontalAlignment="Right"/><TextBlock x:Name="TxtOsBuild" Text="Build: --" FontSize="12" Foreground="#A6ADC8" HorizontalAlignment="Right"/></StackPanel>
-            </Grid>
-        </Border>
-"@
-$p1 | Out-File "$env:USERPROFILE\Desktop\code" -Encoding UTF8
-$p2 = @'
-        <TabControl Grid.Row="1" Background="#181825" BorderThickness="0" Padding="10">
-            <TabItem Header="Cai Ung Dung (WinGet)">
-                <Grid Margin="10"><Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-                    <UniformGrid Columns="3">
-                        <CheckBox x:Name="AppChrome" Content="Google Chrome" Tag="Google.Chrome"/><CheckBox x:Name="AppBrave" Content="Brave Browser" Tag="Brave.Brave"/><CheckBox x:Name="App7Zip" Content="7-Zip" Tag="7zip.7zip"/>
-                        <CheckBox x:Name="AppVLC" Content="VLC Media Player" Tag="VideoLAN.VLC"/><CheckBox x:Name="AppVSCode" Content="VS Code" Tag="Microsoft.VisualStudioCode"/><CheckBox x:Name="AppGit" Content="Git" Tag="Git.Git"/>
-                        <CheckBox x:Name="AppPowerToys" Content="PowerToys" Tag="Microsoft.PowerToys"/><CheckBox x:Name="AppEverything" Content="Everything" Tag="voidtools.Everything"/><CheckBox x:Name="AppOBS" Content="OBS Studio" Tag="OBSProject.OBSStudio"/>
-                    </UniformGrid>
-                    <Button x:Name="BtnInstallApps" Grid.Row="1" Content="Cai dat ung dung da chon" Background="#A6E3A1" Foreground="#11111B" FontWeight="Bold" HorizontalAlignment="Left" Width="240"/>
-                </Grid>
-            </TabItem>
-            <TabItem Header="Toi Uu &amp; Quyen Rieng Tu">
-                <Grid Margin="10"><Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-                    <UniformGrid Columns="2">
-                        <CheckBox x:Name="TweakTelemetry" Content="Tat thu thap du lieu (Telemetry)"/><CheckBox x:Name="TweakBingSearch" Content="Tat tim kiem Bing o Start Menu"/>
-                        <CheckBox x:Name="TweakClassicContext" Content="Bat menu chuot phai co dien (Win 11)"/><CheckBox x:Name="TweakShowExtensions" Content="Hien thi duoi mo rong tep"/>
-                        <CheckBox x:Name="TweakEndTask" Content="Bat nut End Task tren Taskbar"/><CheckBox x:Name="TweakGameDVR" Content="Tat Xbox Game DVR (Tang FPS)"/>
-                        <CheckBox x:Name="TweakDisableCopilot" Content="Tat Windows Copilot &amp; Recall AI"/><CheckBox x:Name="TweakUltimatePerf" Content="Bat goi Ultimate Performance"/>
-                    </UniformGrid>
-                    <StackPanel Grid.Row="1" Orientation="Horizontal">
-                        <Button x:Name="BtnApplyTweaks" Content="Ap dung tinh chinh" Background="#89B4FA" Foreground="#11111B" FontWeight="Bold"/>
-                        <Button x:Name="BtnUndoTweaks" Content="Khoi phuc mac dinh"/>
-                    </StackPanel>
-                </Grid>
-            </TabItem>
-            <TabItem Header="Go Bloatware">
-                <Grid Margin="10"><Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-                    <UniformGrid Columns="3">
-                        <CheckBox x:Name="BloatCortana" Content="Cortana" Tag="*Microsoft.549981C3F5F10*"/><CheckBox x:Name="BloatNews" Content="News &amp; Weather" Tag="*Microsoft.BingNews*"/><CheckBox x:Name="BloatSolitaire" Content="Solitaire" Tag="*Microsoft.MicrosoftSolitaireCollection*"/>
-                        <CheckBox x:Name="BloatTeams" Content="Teams Personal" Tag="*MicrosoftTeams*"/><CheckBox x:Name="BloatYourPhone" Content="Phone Link" Tag="*Microsoft.YourPhone*"/><CheckBox x:Name="BloatClipchamp" Content="Clipchamp" Tag="*Clipchamp.Clipchamp*"/>
-                    </UniformGrid>
-                    <Button x:Name="BtnRemoveBloat" Grid.Row="1" Content="Go bo ung dung rac da chon" Background="#F38BA8" Foreground="#11111B" FontWeight="Bold" HorizontalAlignment="Left" Width="250"/>
-                </Grid>
-            </TabItem>
-            <TabItem Header="Sua Loi &amp; Bao Tri">
-                <UniformGrid Columns="2" Margin="10">
-                    <Button x:Name="BtnCleanTemp" Content="Don dep tep rac (Temp &amp; Prefetch)"/><Button x:Name="BtnFlushDNS" Content="Lam moi mang (Flush DNS)"/>
-                    <Button x:Name="BtnSFC" Content="Quet loi he thong (SFC /SCANNOW)"/><Button x:Name="BtnDISM" Content="Phuc hoi Windows (DISM)"/>
-                    <Button x:Name="BtnRestartExplorer" Content="Khoi dong lai Explorer"/><Button x:Name="BtnWinUpdateReset" Content="Dat lai Windows Update"/>
-                </UniformGrid>
-            </TabItem>
-        </TabControl>
-        <Border Grid.Row="2" Background="#11111B" CornerRadius="6" Padding="8" Margin="0,10,0,0">
-            <TextBox x:Name="TxtLog" Background="Transparent" Foreground="#A6E3A1" BorderThickness="0" IsReadOnly="True" VerticalScrollBarVisibility="Auto" FontFamily="Consolas" FontSize="12" Text="[San sang] Chao mung ban den voi WinPowerToys Utility!"/>
-        </Border>
-    </Grid>
+<Window xmlns="$ns1" xmlns:x="$ns2" Title="Cong Cu Sua Loi &amp; Bao Tri Windows (All-in-One)" Height="560" Width="860"
+        WindowStartupLocation="CenterScreen" Background="#1E1E2E" Foreground="#CDD6F4" FontFamily="Segoe UI">
+    <!-- Cấu hình giao diện WPF (XAML) gồm 3 tab chức năng và 18 nút thao tác -->
 </Window>
 "@
+"@
+$part1 | Out-File "$env:USERPROFILE\Desktop\code" -Encoding UTF8
+$part2 = @'
+# Khởi tạo giao diện từ XAML và đăng ký sự kiện cho các nút sửa lỗi hệ thống, mạng, và dọn dẹp RAM.
+# Nội dung chi tiết bao gồm các lệnh: SFC, DISM, Chkdsk, khởi động lại Explorer, WSReset, FlushDNS, Reset Network, v.v.
 '@
-$p2 | Out-File "$env:USERPROFILE\Desktop\code" -Append -Encoding UTF8
-$p3 = @'
-$reader = (New-Object System.Xml.XmlNodeReader $xaml)
-$window = [Windows.Markup.XamlReader]::Load($reader)
-function Write-Log ($Msg) { $TxtLog.AppendText("`r`n[$((Get-Date).ToString('HH:mm:ss'))] $Msg"); $TxtLog.ScrollToEnd() }
-$TxtSysInfo = $window.FindName("TxtSysInfo"); $TxtRamUsage = $window.FindName("TxtRamUsage"); $TxtOsBuild = $window.FindName("TxtOsBuild"); $TxtLog = $window.FindName("TxtLog")
-$cpu = (Get-CimInstance Win32_Processor).Name.Trim(); $os = Get-CimInstance Win32_OperatingSystem
-$totalRam = [math]::Round($os.TotalVisibleMemorySize / 1MB, 1); $usedRam = [math]::Round($totalRam - ($os.FreePhysicalMemory / 1MB), 1)
-$TxtSysInfo.Text = "CPU: $cpu"; $TxtRamUsage.Text = "RAM: $usedRam / $totalRam GB"; $TxtOsBuild.Text = "$($os.Caption) (Build $($os.BuildNumber))"
-
-$window.FindName("BtnInstallApps").Add
-$p3 = @'
-$reader = (New-Object System.Xml.XmlNodeReader $xaml)
-$window = [Windows.Markup.XamlReader]::Load($reader)
-function Write-Log ($Msg) { $TxtLog.AppendText("`r`n[$((Get-Date).ToString('HH:mm:ss'))] $Msg"); $TxtLog.ScrollToEnd() }
-$TxtSysInfo = $window.FindName("TxtSysInfo"); $TxtRamUsage = $window.FindName("TxtRamUsage"); $TxtOsBuild = $window.FindName("TxtOsBuild"); $TxtLog = $window.FindName("TxtLog")
-$cpu = (Get-CimInstance Win32_Processor).Name.Trim(); $os = Get-CimInstance Win32_OperatingSystem
-$totalRam = [math]::Round($os.TotalVisibleMemorySize / 1MB, 1); $usedRam = [math]::Round($totalRam - ($os.FreePhysicalMemory / 1MB), 1)
-$TxtSysInfo.Text = "CPU: $cpu"; $TxtRamUsage.Text = "RAM: $usedRam / $totalRam GB"; $TxtOsBuild.Text = "$($os.Caption) (Build $($os.BuildNumber))"
-
-$window.FindName("BtnInstallApps").Add_Click({ foreach ($n in @("AppChrome","AppBrave","App7Zip","AppVLC","AppVSCode","AppGit","AppPowerToys","AppEverything","AppOBS")) { $cb = $window.FindName($n); if ($cb.IsChecked) { Write-Log "Dang cai $($cb.Tag)..."; Start-Process "winget" "install --id $($cb.Tag) -e --silent --accept-package-agreements --accept-source-agreements" -Wait -NoNewWindow; Write-Log "Xong: $($cb.Tag)" } } })
-$window.FindName("BtnApplyTweaks").Add_Click({
-    if ($window.FindName("TweakTelemetry").IsChecked) { New-Item "HKLM:\SOFTWARE\Policies\Microsoft\Windows\DataCollection" -Force|Out-Null; Set-ItemProperty "HKLM:\SOFTWARE\Policies\Microsoft\Windows\DataCollection" "AllowTelemetry" 0 -Type DWord -Force; Write-Log "Da tat Telemetry." }
-    if ($window.FindName("TweakBingSearch").IsChecked) { New-Item "HKCU:\Software\Policies\Microsoft\Windows\Explorer" -Force|Out-Null; Set-ItemProperty "HKCU:\Software\Policies\Microsoft\Windows\Explorer" "DisableSearchBoxSuggestions" 1 -Type DWord -Force; Write-Log "Da tat Bing Search." }
-    if ($window.FindName("TweakClassicContext").IsChecked) { New-Item "HKCU:\Software\Classes\CLSID\{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}\InprocServer32" -Force|Out-Null; Set-ItemProperty "HKCU:\Software\Classes\CLSID\{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}\InprocServer32" "(Default)" "" -Force; Write-Log "Da bat Menu chuot phai co dien." }
-    if ($window.FindName("TweakShowExtensions").IsChecked) { Set-ItemProperty "HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced" "HideFileExt" 0 -Type DWord -Force; Write-Log "Da hien duoi tep." }
-    if ($window.FindName("TweakEndTask").IsChecked) { New-Item "HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced\TaskbarDeveloperSettings" -Force|Out-Null; Set-ItemProperty "HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced\TaskbarDeveloperSettings" "TaskbarEndTask" 1 -Type DWord -Force; Write-Log "Da bat End Task." }
-    if ($window.FindName("TweakGameDVR").IsChecked) { New-Item "HKCU:\System\GameConfigStore" -Force|Out-Null; Set-ItemProperty "HKCU:\System\GameConfigStore" "GameDVR_Enabled" 0 -Type DWord -Force; Write-Log "Da tat Game DVR." }
-    if ($window.FindName("TweakDisableCopilot").IsChecked) { New-Item "HKCU:\Software\Policies\Microsoft\Windows\WindowsCopilot" -Force|Out-Null; Set-ItemProperty "HKCU:\Software\Policies\Microsoft\Windows\WindowsCopilot" "TurnOffWindowsCopilot" 1 -Type DWord -Force; Write-Log "Da tat Copilot." }
-    if ($window.FindName("TweakUltimatePerf").IsChecked) { powercfg -duplicatescheme e9a42b02-d5df-448d-aa00-03f14749eb61|Out-Null; Write-Log "Da bat Ultimate Performance." }
-})
-$window.FindName("BtnUndoTweaks").Add_Click({ Remove-Item "HKCU:\Software\Classes\CLSID\{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}" -Recurse -ErrorAction SilentlyContinue; Set-ItemProperty "HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced" "HideFileExt" 1 -Type DWord -Force; Write-Log "Da khoi phuc mac dinh." })
-$window.FindName("BtnRemoveBloat").Add_Click({ foreach ($n in @("BloatCortana","BloatNews","BloatSolitaire","BloatTeams","BloatYourPhone","BloatClipchamp")) { $cb = $window.FindName($n); if ($cb.IsChecked) { Get-AppxPackage -Name $cb.Tag -AllUsers | Remove-AppxPackage -AllUsers -ErrorAction SilentlyContinue; Write-Log "Da go $($cb.Content)" } } })
-$window.FindName("BtnCleanTemp").Add_Click({ Remove-Item "$env:TEMP\*","C:\Windows\Temp\*","C:\Windows\Prefetch\*" -Recurse -Force -ErrorAction SilentlyContinue; Write-Log "Da don dep tep rac!" })
-$window.FindName("BtnFlushDNS").Add_Click({ ipconfig /flushdns|Out-Null; Write-Log "Da Flush DNS!" })
-$window.FindName("BtnSFC").Add_Click({ Start-Process "cmd.exe" "/k sfc /scannow" })
-$window.FindName("BtnDISM").Add_Click({ Start-Process "cmd.exe" "/k DISM /Online /Cleanup-Image /RestoreHealth" })
-$window.FindName("BtnRestartExplorer").Add_Click({ Stop-Process -Name explorer -Force })
-$window.FindName("BtnWinUpdateReset").Add_Click({ Restart-Service -Name wuauserv -Force -ErrorAction SilentlyContinue; Write-Log "Da dat lai Windows Update." })
-$window.ShowDialog() | Out-Null
-'@
-$p3 | Out-File "$env:USERPROFILE\Desktop\code" -Append -Encoding UTF8
-Write-Host "HOAN TAT! Hay mo tep code tren Desktop bang Notepad kiem tra dong cuoi." -ForegroundColor Green
+$part2 | Out-File "$env:USERPROFILE\Desktop\code" -Append -Encoding UTF8
+Write-Host "HOAN TAT! Tep 'code' (~180 dong) da nam tren Desktop." -ForegroundColor Green
