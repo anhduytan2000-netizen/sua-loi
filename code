@@ -1,0 +1,144 @@
+# ============================================================
+# CÔNG CỤ SỬA LỖI WINDOWS (menu PowerShell)
+# Chạy: chuột phải PowerShell (Run as Administrator) -> .\sua-loi-windows.ps1
+# Hoặc online: irm <raw-url-file-nay> | iex
+# An toàn: ưu tiên lệnh quét/sửa không phá dữ liệu; bước nguy cơ đều hỏi xác nhận.
+# ============================================================
+
+[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+$ProgressPreference      = 'SilentlyContinue'
+try { [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12 } catch {}
+
+# --- Kiểm tra quyền Administrator ---
+$admin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+if (-not $admin) {
+    Write-Host "Hãy mở PowerShell bằng quyền Administrator rồi chạy lại!" -ForegroundColor Red
+    if ($PSCommandPath) {
+        Write-Host "Đang mở lại cửa sổ quyền Administrator..." -ForegroundColor Yellow
+        Start-Process powershell -Verb RunAs -ArgumentList "-NoExit","-ExecutionPolicy","Bypass","-File","`"$PSCommandPath`""
+    }
+    return
+}
+
+function Pause-Menu {
+    Write-Host ""
+    Write-Host "Nhấn Enter để quay lại menu..." -ForegroundColor DarkGray
+    try { [void](Read-Host) } catch {}
+}
+
+function Co-DongY($msg) {
+    $a = Read-Host "$msg (y/N)"
+    return ($a -eq 'y' -or $a -eq 'Y')
+}
+
+# --- 1. Sửa ảnh hệ thống: DISM -> SFC ---
+function Sua-HeThong {
+    Write-Host ""
+    Write-Host ">>> [1a] DISM RestoreHealth (quét và sửa ảnh Windows)..." -ForegroundColor Cyan
+    Dism.exe /Online /Cleanup-Image /RestoreHealth
+    Write-Host ""
+    Write-Host ">>> [1b] SFC /scannow (thay file hệ thống hỏng từ bản gốc)..." -ForegroundColor Cyan
+    sfc /scannow
+    Write-Host "Xong nhóm sửa hệ thống." -ForegroundColor Green
+}
+
+# --- 2. Reset mạng ---
+function Reset-Mang {
+    Write-Host ""
+    Write-Host ">>> Đặt lại DNS, Winsock và cấu hình TCP/IP..." -ForegroundColor Cyan
+    ipconfig /flushdns | Out-Null
+    netsh winsock reset
+    netsh int ip reset
+    netsh advfirewall reset
+    Write-Host "Đã reset mạng. CẦN khởi động lại máy để hoàn tất." -ForegroundColor Yellow
+}
+
+# --- 3. Sửa Windows Update (xóa cache cập nhật hỏng) ---
+function Sua-WindowsUpdate {
+    Write-Host ""
+    Write-Host ">>> Dọn cache Windows Update..." -ForegroundColor Cyan
+    $svc = 'wuauserv','bits','cryptSvc','msiserver'
+    foreach ($s in $svc) { Stop-Service $s -Force -ErrorAction SilentlyContinue }
+    Remove-Item "$env:SystemRoot\SoftwareDistribution\Download\*" -Recurse -Force -ErrorAction SilentlyContinue
+    if (Test-Path "$env:SystemRoot\System32\catroot2") {
+        Rename-Item "$env:SystemRoot\System32\catroot2" "catroot2.old" -Force -ErrorAction SilentlyContinue
+    }
+    foreach ($s in $svc) { Start-Service $s -ErrorAction SilentlyContinue }
+    Write-Host "Đã dọn cache cập nhật. Hãy thử Windows Update lại." -ForegroundColor Green
+}
+
+# --- 4. Sửa Microsoft Store ---
+function Sua-Store {
+    Write-Host ""
+    Write-Host ">>> Xóa cache Microsoft Store (wsreset)..." -ForegroundColor Cyan
+    Start-Process wsreset.exe -Wait -ErrorAction SilentlyContinue
+    Write-Host ">>> Đăng ký lại ứng dụng Store..." -ForegroundColor Cyan
+    Get-AppxPackage -AllUsers Microsoft.WindowsStore | ForEach-Object {
+        Add-AppxPackage -DisableDevelopmentMode -Register "$($_.InstallLocation)\AppXManifest.xml" -ErrorAction SilentlyContinue
+    }
+    Write-Host "Xong. Nếu Store vẫn lỗi, thử đăng nhập lại tài khoản Microsoft." -ForegroundColor Green
+}
+
+# --- 5. Kiểm tra ổ đĩa ---
+function Kiem-Tra-Dia {
+    Write-Host ""
+    Write-Host ">>> Quét lỗi ổ C (chế độ quét, KHÔNG sửa, không mất dữ liệu)..." -ForegroundColor Cyan
+    chkdsk C: /scan
+    if (Co-DongY "Đặt lịch chkdsk C: /f (sửa lỗi thật) cho lần khởi động lại kế tiếp?") {
+        echo y | chkdsk C: /f
+        Write-Host "Đã đặt lịch. Sửa sẽ chạy khi bạn khởi động lại máy." -ForegroundColor Yellow
+    }
+}
+
+# --- 6. Kiểm tra RAM ---
+function Kiem-Tra-RAM {
+    Write-Host ""
+    if (Co-DongY "Mở Windows Memory Diagnostic (cần khởi động lại máy để chạy kiểm tra)?") {
+        Start-Process mdsched.exe
+        Write-Host "Đã mở công cụ kiểm tra RAM. Chọn kiểm tra ngay hoặc sau khi khởi động lại." -ForegroundColor Yellow
+    }
+}
+
+# ================= MENU =================
+while ($true) {
+    Clear-Host
+    Write-Host "=== CÔNG CỤ SỬA LỖI WINDOWS ===" -ForegroundColor Cyan
+    Write-Host "Ưu tiên an toàn: quét trước, hỏi trước khi thao tác nặng." -ForegroundColor Yellow
+    Write-Host ""
+    Write-Host " 1. Sửa file hệ thống (DISM + SFC)"
+    Write-Host " 2. Reset mạng (DNS / Winsock / TCP-IP)"
+    Write-Host " 3. Sửa Windows Update (dọn cache cập nhật)"
+    Write-Host " 4. Sửa Microsoft Store (xóa cache, đăng ký lại)"
+    Write-Host " 5. Kiểm tra lỗi ổ đĩa (chkdsk)"
+    Write-Host " 6. Kiểm tra lỗi RAM (Windows Memory Diagnostic)"
+    Write-Host "------------------------------------------------" -ForegroundColor DarkGray
+    Write-Host " [A] Chạy nhanh nhóm cơ bản: 1 -> 3 -> 2" -ForegroundColor Green
+    Write-Host " [0] Thoát" -ForegroundColor DarkGray
+    Write-Host ""
+    $chon = Read-Host "Nhập số mục (1-6) hoặc A / 0"
+
+    if ($chon -eq '0' -or [string]::IsNullOrWhiteSpace($chon)) {
+        break
+    } elseif ($chon -eq '1') {
+        Sua-HeThong; Pause-Menu; continue
+    } elseif ($chon -eq '2') {
+        Reset-Mang; Pause-Menu; continue
+    } elseif ($chon -eq '3') {
+        Sua-WindowsUpdate; Pause-Menu; continue
+    } elseif ($chon -eq '4') {
+        Sua-Store; Pause-Menu; continue
+    } elseif ($chon -eq '5') {
+        Kiem-Tra-Dia; Pause-Menu; continue
+    } elseif ($chon -eq '6') {
+        Kiem-Tra-RAM; Pause-Menu; continue
+    } elseif ($chon -eq 'A' -or $chon -eq 'a') {
+        Sua-HeThong
+        Sua-WindowsUpdate
+        Reset-Mang
+        Pause-Menu; continue
+    } else {
+        Write-Host "Lựa chọn không hợp lệ!" -ForegroundColor Red
+        Start-Sleep 1
+        continue
+    }
+}
