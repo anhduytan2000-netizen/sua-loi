@@ -1,3 +1,67 @@
+# WinMaster Utility 1.0
+# Windows 10 / 11 - PowerShell
+# Review this script before running it. Run as Administrator for system-wide tools.
+
+$ErrorActionPreference = "Continue"
+$Host.UI.RawUI.WindowTitle = "WinMaster Utility 1.0"
+$Version = "1.0"
+$IsAdmin = ([Security.Principal.WindowsPrincipal] [Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+
+function Show-Header {
+    Clear-Host
+    Write-Host "==================================================" -ForegroundColor Cyan
+    Write-Host "             WINMASTER UTILITY $Version" -ForegroundColor White
+    Write-Host "       Windows 10 / 11 maintenance toolkit" -ForegroundColor DarkCyan
+    Write-Host "==================================================" -ForegroundColor Cyan
+    $role = if ($IsAdmin) { "Administrator" } else { "Standard user" }
+    Write-Host "Session: $role" -ForegroundColor Gray
+    Write-Host ""
+}
+
+function Pause-Menu {
+    Write-Host ""
+    Read-Host "Nhan Enter de quay lai menu" | Out-Null
+}
+
+function Confirm-Action([string]$Message) {
+    $answer = Read-Host "$Message (Y/N)"
+    return ($answer -match '^(Y|YES)$')
+}
+
+function Show-SystemInfo {
+    Show-Header
+    $os = Get-CimInstance Win32_OperatingSystem
+    $cpu = Get-CimInstance Win32_Processor | Select-Object -First 1
+    $ramTotal = [math]::Round($os.TotalVisibleMemorySize / 1MB, 2)
+    $ramFree = [math]::Round($os.FreePhysicalMemory / 1MB, 2)
+    $ramUsed = [math]::Round($ramTotal - $ramFree, 2)
+    Write-Host "COMPUTER       : $env:COMPUTERNAME"
+    Write-Host "WINDOWS        : $($os.Caption)"
+    Write-Host "VERSION        : $($os.Version) (Build $($os.BuildNumber))"
+    Write-Host "CPU            : $($cpu.Name)"
+    Write-Host "RAM TOTAL      : $ramTotal GB"
+    Write-Host "RAM IN USE     : $ramUsed GB"
+    Write-Host "RAM AVAILABLE  : $ramFree GB"
+    Write-Host "SYSTEM DRIVE   : $env:SystemDrive"
+    Get-Volume -DriveLetter $env:SystemDrive.TrimEnd(':') -ErrorAction SilentlyContinue |
+        Select-Object DriveLetter, FileSystem, HealthStatus,
+            @{N='FreeGB';E={[math]::Round($_.SizeRemaining/1GB,2)}},
+            @{N='SizeGB';E={[math]::Round($_.Size/1GB,2)}} | Format-Table -AutoSize
+    Pause-Menu
+}
+
+function Show-StartupApps {
+    Show-Header
+    Write-Host "STARTUP ITEMS (read-only view)" -ForegroundColor Yellow
+    $paths = @(
+        'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run',
+        'HKLM:\Software\Microsoft\Windows\CurrentVersion\Run',
+        'HKLM:\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Run'
+    )
+    foreach ($path in $paths) {
+        if (Test-Path $path) {
+            Write-Host "`n$path" -ForegroundColor Cyan
+            Get-ItemProperty $path | Select-Object * -ExcludeProperty PS* |
                 Format-List
         }
     }
@@ -30,124 +94,3 @@ function Clean-TemporaryFiles {
         }
     }
     Write-Host "Da hoan tat don file tam." -ForegroundColor Green
-    Pause-Menu
-}
-
-function Show-DiskHealth {
-    Show-Header
-    Write-Host "DISK STATUS" -ForegroundColor Yellow
-    Get-PhysicalDisk -ErrorAction SilentlyContinue |
-        Select-Object FriendlyName, MediaType, HealthStatus, OperationalStatus,
-            @{N='SizeGB';E={[math]::Round($_.Size/1GB,1)}} |
-        Format-Table -AutoSize
-    Write-Host "Neu khong co du lieu, thiet bi co the khong cung cap thong tin SMART."
-    Write-Host "`nLogical volumes:"
-    Get-Volume | Where-Object DriveLetter |
-        Select-Object DriveLetter, FileSystemLabel, FileSystem, HealthStatus,
-            @{N='FreeGB';E={[math]::Round($_.SizeRemaining/1GB,1)}} |
-        Format-Table -AutoSize
-    Pause-Menu
-}
-
-function Show-DefenderStatus {
-    Show-Header
-    Write-Host "MICROSOFT DEFENDER STATUS" -ForegroundColor Yellow
-    try {
-        Get-MpComputerStatus |
-            Select-Object AMServiceEnabled, AntivirusEnabled, RealTimeProtectionEnabled,
-                AntivirusSignatureLastUpdated, QuickScanAge, FullScanAge |
-            Format-List
-    } catch {
-        Write-Host "Khong doc duoc trang thai Defender. Co the mot antivirus khac dang quan ly." -ForegroundColor Yellow
-    }
-    Pause-Menu
-}
-
-function New-RestorePoint {
-    Show-Header
-    Write-Host "SYSTEM RESTORE POINT" -ForegroundColor Yellow
-    if (-not $IsAdmin) {
-        Write-Host "Can chay PowerShell bang Run as Administrator." -ForegroundColor Red
-        Pause-Menu
-        return
-    }
-    if (Confirm-Action "Tao restore point WinMaster_BeforeChanges?") {
-        try {
-            Checkpoint-Computer -Description "WinMaster_BeforeChanges" -RestorePointType "MODIFY_SETTINGS"
-            Write-Host "Lenh tao restore point da duoc gui." -ForegroundColor Green
-        } catch {
-            Write-Host "Khong tao duoc restore point: $($_.Exception.Message)" -ForegroundColor Yellow
-            Write-Host "Hay kiem tra System Protection va dung luong restore point."
-        }
-    }
-    Pause-Menu
-}
-
-function Invoke-SystemRepair {
-    Show-Header
-    Write-Host "SYSTEM FILE CHECK" -ForegroundColor Yellow
-    if (-not $IsAdmin) {
-        Write-Host "Can quyen Administrator de chay DISM/SFC." -ForegroundColor Red
-        Pause-Menu
-        return
-    }
-    Write-Host "DISM va SFC co the mat vai phut."
-    if (Confirm-Action "Chay DISM RestoreHealth va sau do SFC Scannow?") {
-        Write-Host "`n[1/2] DISM..." -ForegroundColor Cyan
-        & DISM.exe /Online /Cleanup-Image /RestoreHealth
-        Write-Host "`n[2/2] SFC..." -ForegroundColor Cyan
-        & sfc.exe /scannow
-        Write-Host "`nDa chay xong cac lenh kiem tra." -ForegroundColor Green
-    }
-    Pause-Menu
-}
-
-function Open-WindowsTools {
-    Show-Header
-    Write-Host "WINDOWS BUILT-IN TOOLS" -ForegroundColor Yellow
-    Write-Host "[1] Task Manager"
-    Write-Host "[2] Windows Update"
-    Write-Host "[3] Storage settings"
-    Write-Host "[4] Installed apps"
-    Write-Host "[5] Device Manager"
-    Write-Host "[0] Back"
-    $choice = Read-Host "Chon"
-    switch ($choice) {
-        '1' { Start-Process taskmgr.exe }
-        '2' { Start-Process 'ms-settings:windowsupdate' }
-        '3' { Start-Process 'ms-settings:storagesense' }
-        '4' { Start-Process 'ms-settings:appsfeatures' }
-        '5' { Start-Process devmgmt.msc }
-    }
-}
-
-function Show-Menu {
-    Show-Header
-    Write-Host "[1] System information"
-    Write-Host "[2] Clean temporary files"
-    Write-Host "[3] Disk health and storage"
-    Write-Host "[4] Startup apps (view only)"
-    Write-Host "[5] Microsoft Defender status"
-    Write-Host "[6] Create restore point"
-    Write-Host "[7] Repair Windows files (DISM + SFC)"
-    Write-Host "[8] Open Windows tools"
-    Write-Host "[0] Exit"
-    Write-Host ""
-}
-
-do {
-    Show-Menu
-    $choice = Read-Host "Select option"
-    switch ($choice) {
-        '1' { Show-SystemInfo }
-        '2' { Clean-TemporaryFiles }
-        '3' { Show-DiskHealth }
-        '4' { Show-StartupApps }
-        '5' { Show-DefenderStatus }
-        '6' { New-RestorePoint }
-        '7' { Invoke-SystemRepair }
-        '8' { Open-WindowsTools }
-        '0' { Write-Host "Cam on ban da su dung WinMaster Utility!" -ForegroundColor Cyan }
-        default { Write-Host "Lua chon khong hop le."; Start-Sleep -Seconds 1 }
-    }
-} while ($choice -ne '0')
