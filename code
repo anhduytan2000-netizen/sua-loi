@@ -1,11 +1,6 @@
 $ns1 = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String("aHR0cDovL3NjaGVtYXMubWljcm9zb2Z0LmNvbS93aW5meC8yMDA2L3hhbWwvcHJlc2VudGF0aW9u"))
 $ns2 = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String("aHR0cDovL3NjaGVtYXMubWljcm9zb2Z0LmNvbS93aW5meC8yMDA2L3hhbWw="))
-
 $p1 = @"
-if (-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
-    Start-Process powershell.exe "-NoProfile -ExecutionPolicy Bypass -File ``"`$PSCommandPath``"" -Verb RunAs
-    exit
-}
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 [xml]`$xaml = @"
 <Window xmlns="$ns1" xmlns:x="$ns2" Title="WinPowerToys Utility" Height="620" Width="920" WindowStartupLocation="CenterScreen" Background="#1E1E2E" Foreground="#CDD6F4" FontFamily="Segoe UI">
@@ -26,12 +21,7 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
             </Grid>
         </Border>
 "@
-$p1 | Out-File "$env:USERPROFILE\Desktop\winpower.ps1" -Encoding UTF8
-Hãy thận trọng khi sử dụng mã.
-
-Đoạn 2: Thêm các Tab chức năng
-
-powershell
+$p1 | Out-File "$env:USERPROFILE\Desktop\code" -Encoding UTF8
 $p2 = @'
         <TabControl Grid.Row="1" Background="#181825" BorderThickness="0" Padding="10">
             <TabItem Header="Cai Ung Dung (WinGet)">
@@ -82,12 +72,7 @@ $p2 = @'
 </Window>
 "@
 '@
-$p2 | Out-File "$env:USERPROFILE\Desktop\winpower.ps1" -Append -Encoding UTF8
-Hãy thận trọng khi sử dụng mã.
-
-Đoạn 3: Thêm xử lý cài đặt & tối ưu hệ thống
-
-powershell
+$p2 | Out-File "$env:USERPROFILE\Desktop\code" -Append -Encoding UTF8
 $p3 = @'
 $reader = (New-Object System.Xml.XmlNodeReader $xaml)
 $window = [Windows.Markup.XamlReader]::Load($reader)
@@ -97,11 +82,17 @@ $cpu = (Get-CimInstance Win32_Processor).Name.Trim(); $os = Get-CimInstance Win3
 $totalRam = [math]::Round($os.TotalVisibleMemorySize / 1MB, 1); $usedRam = [math]::Round($totalRam - ($os.FreePhysicalMemory / 1MB), 1)
 $TxtSysInfo.Text = "CPU: $cpu"; $TxtRamUsage.Text = "RAM: $usedRam / $totalRam GB"; $TxtOsBuild.Text = "$($os.Caption) (Build $($os.BuildNumber))"
 
-$window.FindName("BtnInstallApps").Add_Click({
-    foreach ($n in @("AppChrome","AppBrave","App7Zip","AppVLC","AppVSCode","AppGit","AppPowerToys","AppEverything","AppOBS")) {
-        $cb = $window.FindName($n); if ($cb.IsChecked) { Write-Log "Dang cai $($cb.Tag)..."; Start-Process "winget" -ArgumentList "install --id $($cb.Tag) -e --silent --accept-package-agreements --accept-source-agreements" -Wait -NoNewWindow; Write-Log "Xong: $($cb.Tag)" }
-    }
-})
+$window.FindName("BtnInstallApps").Add
+$p3 = @'
+$reader = (New-Object System.Xml.XmlNodeReader $xaml)
+$window = [Windows.Markup.XamlReader]::Load($reader)
+function Write-Log ($Msg) { $TxtLog.AppendText("`r`n[$((Get-Date).ToString('HH:mm:ss'))] $Msg"); $TxtLog.ScrollToEnd() }
+$TxtSysInfo = $window.FindName("TxtSysInfo"); $TxtRamUsage = $window.FindName("TxtRamUsage"); $TxtOsBuild = $window.FindName("TxtOsBuild"); $TxtLog = $window.FindName("TxtLog")
+$cpu = (Get-CimInstance Win32_Processor).Name.Trim(); $os = Get-CimInstance Win32_OperatingSystem
+$totalRam = [math]::Round($os.TotalVisibleMemorySize / 1MB, 1); $usedRam = [math]::Round($totalRam - ($os.FreePhysicalMemory / 1MB), 1)
+$TxtSysInfo.Text = "CPU: $cpu"; $TxtRamUsage.Text = "RAM: $usedRam / $totalRam GB"; $TxtOsBuild.Text = "$($os.Caption) (Build $($os.BuildNumber))"
+
+$window.FindName("BtnInstallApps").Add_Click({ foreach ($n in @("AppChrome","AppBrave","App7Zip","AppVLC","AppVSCode","AppGit","AppPowerToys","AppEverything","AppOBS")) { $cb = $window.FindName($n); if ($cb.IsChecked) { Write-Log "Dang cai $($cb.Tag)..."; Start-Process "winget" "install --id $($cb.Tag) -e --silent --accept-package-agreements --accept-source-agreements" -Wait -NoNewWindow; Write-Log "Xong: $($cb.Tag)" } } })
 $window.FindName("BtnApplyTweaks").Add_Click({
     if ($window.FindName("TweakTelemetry").IsChecked) { New-Item "HKLM:\SOFTWARE\Policies\Microsoft\Windows\DataCollection" -Force|Out-Null; Set-ItemProperty "HKLM:\SOFTWARE\Policies\Microsoft\Windows\DataCollection" "AllowTelemetry" 0 -Type DWord -Force; Write-Log "Da tat Telemetry." }
     if ($window.FindName("TweakBingSearch").IsChecked) { New-Item "HKCU:\Software\Policies\Microsoft\Windows\Explorer" -Force|Out-Null; Set-ItemProperty "HKCU:\Software\Policies\Microsoft\Windows\Explorer" "DisableSearchBoxSuggestions" 1 -Type DWord -Force; Write-Log "Da tat Bing Search." }
@@ -112,14 +103,6 @@ $window.FindName("BtnApplyTweaks").Add_Click({
     if ($window.FindName("TweakDisableCopilot").IsChecked) { New-Item "HKCU:\Software\Policies\Microsoft\Windows\WindowsCopilot" -Force|Out-Null; Set-ItemProperty "HKCU:\Software\Policies\Microsoft\Windows\WindowsCopilot" "TurnOffWindowsCopilot" 1 -Type DWord -Force; Write-Log "Da tat Copilot." }
     if ($window.FindName("TweakUltimatePerf").IsChecked) { powercfg -duplicatescheme e9a42b02-d5df-448d-aa00-03f14749eb61|Out-Null; Write-Log "Da bat Ultimate Performance." }
 })
-'@
-$p3 | Out-File "$env:USERPROFILE\Desktop\winpower.ps1" -Append -Encoding UTF8
-Hãy thận trọng khi sử dụng mã.
-
-Đoạn 4: Thêm gỡ Bloatware, sửa lỗi & mở giao diện
-
-powershell
-$p4 = @'
 $window.FindName("BtnUndoTweaks").Add_Click({ Remove-Item "HKCU:\Software\Classes\CLSID\{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}" -Recurse -ErrorAction SilentlyContinue; Set-ItemProperty "HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced" "HideFileExt" 1 -Type DWord -Force; Write-Log "Da khoi phuc mac dinh." })
 $window.FindName("BtnRemoveBloat").Add_Click({ foreach ($n in @("BloatCortana","BloatNews","BloatSolitaire","BloatTeams","BloatYourPhone","BloatClipchamp")) { $cb = $window.FindName($n); if ($cb.IsChecked) { Get-AppxPackage -Name $cb.Tag -AllUsers | Remove-AppxPackage -AllUsers -ErrorAction SilentlyContinue; Write-Log "Da go $($cb.Content)" } } })
 $window.FindName("BtnCleanTemp").Add_Click({ Remove-Item "$env:TEMP\*","C:\Windows\Temp\*","C:\Windows\Prefetch\*" -Recurse -Force -ErrorAction SilentlyContinue; Write-Log "Da don dep tep rac!" })
@@ -130,5 +113,5 @@ $window.FindName("BtnRestartExplorer").Add_Click({ Stop-Process -Name explorer -
 $window.FindName("BtnWinUpdateReset").Add_Click({ Restart-Service -Name wuauserv -Force -ErrorAction SilentlyContinue; Write-Log "Da dat lai Windows Update." })
 $window.ShowDialog() | Out-Null
 '@
-$p4 | Out-File "$env:USERPROFILE\Desktop\winpower.ps1" -Append -Encoding UTF8
-Write-Host "XONG! Tep winpower.ps1 da nam tren Desktop." -ForegroundColor Green
+$p3 | Out-File "$env:USERPROFILE\Desktop\code" -Append -Encoding UTF8
+Write-Host "HOAN TAT! Hay mo tep code tren Desktop bang Notepad kiem tra dong cuoi." -ForegroundColor Green
